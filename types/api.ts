@@ -11,6 +11,7 @@ export interface ProductPublic {
   variants: {
     id: string;
     color?: string;
+    imageDescriptionAr?: string;
     size?: string;
     model?: string;
     priceSar: number;

@@ -41,6 +41,13 @@ export default function ProductDetail() {
     () => [...new Set(product?.variants.map((v) => v.color).filter(Boolean))] as string[],
     [product],
   );
+  // Split off variants' non-color "image description" text (see aiProductCleaner.ts on the
+  // backend — variant.color scraped as free text is often actually a style/photo description,
+  // sometimes mixed with a real color) into its own section instead of polluting the color list.
+  const imageDescriptions = useMemo(
+    () => [...new Set(product?.variants.map((v) => v.imageDescriptionAr).filter(Boolean))] as string[],
+    [product],
+  );
 
   if (isLoading) return <Spinner />;
   if (isError || !product) {
@@ -147,6 +154,30 @@ export default function ProductDetail() {
                     ]}
                   >
                     <Text style={{ color: active ? colors.brand500 : colors.textPrimary, fontWeight: "700" }}>{size}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        {imageDescriptions.length > 0 && (
+          <View style={styles.optionSection}>
+            <Text style={[styles.optionLabel, { color: colors.textPrimary }]}>وصف الصورة</Text>
+            <View style={styles.chipsRow}>
+              {imageDescriptions.map((desc) => {
+                const variant = product.variants.find((v) => v.imageDescriptionAr === desc);
+                const active = selectedVariant?.imageDescriptionAr === desc;
+                return (
+                  <TouchableOpacity
+                    key={desc}
+                    onPress={() => variant && setSelectedVariantId(variant.id)}
+                    style={[
+                      styles.chip,
+                      { borderColor: active ? colors.brand500 : colors.border, backgroundColor: active ? colors.brand500 + "1A" : "transparent" },
+                    ]}
+                  >
+                    <Text style={{ color: active ? colors.brand500 : colors.textPrimary, fontWeight: "700" }}>{desc}</Text>
                   </TouchableOpacity>
                 );
               })}
