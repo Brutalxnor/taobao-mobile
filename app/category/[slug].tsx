@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useEffect } from "react";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useCategories, useProducts } from "@/features/catalog/useCatalog";
@@ -21,10 +21,15 @@ function findCategory(categories: Category[], slug: string): Category | undefine
 const PAGE_SIZE = 20;
 
 export default function CategoryListing() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, page: pageParam } = useLocalSearchParams<{ slug: string; page?: string }>();
   const { colors } = useTheme();
   const navigation = useNavigation();
-  const [page, setPage] = useState(1);
+  // Page number lives in the route's own params (not local state) so that navigating to a
+  // product and back restores the exact page the customer was on, instead of resetting to
+  // page 1 when this screen regains focus.
+  const parsedPage = Number(pageParam);
+  const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
+  const goToPage = (next: number) => router.setParams({ page: next > 1 ? String(next) : undefined });
 
   const { data: categoriesRes } = useCategories();
   const category = slug ? findCategory(categoriesRes?.data ?? [], slug) : undefined;
@@ -55,7 +60,7 @@ export default function CategoryListing() {
             renderItem={({ item }) => <ProductCard product={item} />}
           />
           <View style={styles.pagination}>
-            <Button label="السابق" variant="outline" size="sm" disabled={page <= 1} onPress={() => setPage((p) => Math.max(1, p - 1))} />
+            <Button label="السابق" variant="outline" size="sm" disabled={page <= 1} onPress={() => goToPage(Math.max(1, page - 1))} />
             <Text style={{ color: colors.textSecondary, fontWeight: "700" }}>
               صفحة {page} من {pageCount}
             </Text>
@@ -64,7 +69,7 @@ export default function CategoryListing() {
               variant="outline"
               size="sm"
               disabled={page >= pageCount}
-              onPress={() => setPage((p) => Math.min(pageCount, p + 1))}
+              onPress={() => goToPage(Math.min(pageCount, page + 1))}
             />
           </View>
         </>
